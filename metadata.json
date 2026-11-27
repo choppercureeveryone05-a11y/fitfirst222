@@ -1,0 +1,6 @@
+{
+  "name": "FixItFirst",
+  "description": "Don't Throw It. Try to Fix It. AI-powered repair diagnostics, INR cost estimation, step-by-step repair guides, and nearby repair professionals.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,201 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'city', 'preferredCategories', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'city', 'preferredCategories', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() <= 200
+        && data.city is string && data.city.size() <= 120
+        && data.preferredCategories is list && data.preferredCategories.size() <= 10
+        && (data.preferredCategories.size() == 0 || (data.preferredCategories[0] is string && data.preferredCategories[0].size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SavedRepair
+    function isValidDiagnosisData(d) {
+      return d is map
+        && d.keys().hasOnly([
+          'possibleProblems',
+          'likelyCauses',
+          'steps',
+          'tools',
+          'materials',
+          'safetyWarnings',
+          'whenToContactPro',
+          'replacementCostInr',
+          'repairVsReplaceSummary'
+        ])
+        && (!('possibleProblems' in d) || (d.possibleProblems is list && d.possibleProblems.size() <= 10))
+        && (!('likelyCauses' in d) || (d.likelyCauses is list && d.likelyCauses.size() <= 10))
+        && (!('steps' in d) || (d.steps is list && d.steps.size() <= 25))
+        && (!('tools' in d) || (d.tools is list && d.tools.size() <= 20))
+        && (!('materials' in d) || (d.materials is list && d.materials.size() <= 20))
+        && (!('safetyWarnings' in d) || (d.safetyWarnings is list && d.safetyWarnings.size() <= 15))
+        && (!('whenToContactPro' in d) || (d.whenToContactPro is string && d.whenToContactPro.size() <= 1000))
+        && (!('replacementCostInr' in d) || (d.replacementCostInr is number && d.replacementCostInr >= 0))
+        && (!('repairVsReplaceSummary' in d) || (d.repairVsReplaceSummary is string && d.repairVsReplaceSummary.size() <= 1000));
+    }
+
+    function isValidSavedRepair(data, userId, repairId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'category', 'itemName', 'problemDescription',
+          'status', 'difficulty', 'estimatedTime', 'costMinInr', 'costMaxInr',
+          'diySuitable', 'diagnosisSummary', 'diagnosisData', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'category', 'itemName', 'problemDescription',
+          'status', 'difficulty', 'estimatedTime', 'costMinInr', 'costMaxInr',
+          'diySuitable', 'diagnosisSummary', 'diagnosisData', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == repairId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 140
+        && data.problemDescription is string && data.problemDescription.size() >= 1 && data.problemDescription.size() <= 2000
+        && data.status in ['diagnosed', 'in_progress', 'waiting_parts', 'completed', 'replaced']
+        && data.difficulty in ['Easy', 'Medium', 'Difficult']
+        && data.estimatedTime is string && data.estimatedTime.size() >= 1 && data.estimatedTime.size() <= 80
+        && data.costMinInr is number && data.costMinInr >= 0 && data.costMinInr <= 10000000
+        && data.costMaxInr is number && data.costMaxInr >= data.costMinInr && data.costMaxInr <= 10000000
+        && data.diySuitable is bool
+        && data.diagnosisSummary is string && data.diagnosisSummary.size() >= 1 && data.diagnosisSummary.size() <= 2000
+        && isValidDiagnosisData(data.diagnosisData)
+        && data.notes is string && data.notes.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: FavoriteProfessional
+    function isValidFavoriteProfessional(data, userId, favoriteId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'placeId', 'name', 'category', 'address',
+          'phone', 'rating', 'googleMapsUri', 'websiteUri', 'lat', 'lng', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'placeId', 'name', 'category', 'address',
+          'phone', 'rating', 'googleMapsUri', 'websiteUri', 'lat', 'lng', 'createdAt'
+        ])
+        && data.id is string && data.id == favoriteId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.placeId is string && data.placeId.size() >= 1 && data.placeId.size() <= 200
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+        && data.address is string && data.address.size() <= 400
+        && data.phone is string && data.phone.size() <= 60
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.googleMapsUri is string && data.googleMapsUri.size() <= 500
+        && data.websiteUri is string && data.websiteUri.size() <= 500
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: BookmarkedGuide
+    function isValidBookmarkedGuide(data, userId, bookmarkId) {
+      return data.keys().hasAll(['id', 'userId', 'guideId', 'title', 'category', 'difficulty', 'estimatedTime', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'guideId', 'title', 'category', 'difficulty', 'estimatedTime', 'createdAt'])
+        && data.id is string && data.id == bookmarkId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.guideId is string && isValidId(data.guideId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.difficulty in ['Easy', 'Medium', 'Difficult']
+        && data.estimatedTime is string && data.estimatedTime.size() >= 1 && data.estimatedTime.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // User Profile & Subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified() && isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'city', 'preferredCategories', 'updatedAt']);
+      allow delete: if isVerified() && isOwner(userId) && isValidId(userId);
+
+      match /repairs/{repairId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(repairId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(repairId)
+          && isValidSavedRepair(incoming(), userId, repairId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(repairId)
+          && isValidSavedRepair(incoming(), userId, repairId)
+          && !(existing().status in ['completed', 'replaced'])
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          );
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(repairId);
+      }
+
+      match /favorites/{favoriteId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(favoriteId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(favoriteId)
+          && isValidFavoriteProfessional(incoming(), userId, favoriteId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(favoriteId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(bookmarkId)
+          && isValidBookmarkedGuide(incoming(), userId, bookmarkId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(bookmarkId);
+      }
+    }
+  }
+}

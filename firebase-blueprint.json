@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and repair preferences for FixItFirst.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "User email address."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User city or locality in India for localized service discovery."
+        },
+        "preferredCategories": {
+          "type": "array",
+          "description": "Up to 10 preferred repair categories."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "email", "city", "preferredCategories", "createdAt", "updatedAt"]
+    },
+    "SavedRepair": {
+      "title": "SavedRepair",
+      "description": "Saved AI repair diagnosis, cost estimate, and repair status tracker entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "itemName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "problemDescription": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["diagnosed", "in_progress", "waiting_parts", "completed", "replaced"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Medium", "Difficult"]
+        },
+        "estimatedTime": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "costMinInr": {
+          "type": "number"
+        },
+        "costMaxInr": {
+          "type": "number"
+        },
+        "diySuitable": {
+          "type": "boolean"
+        },
+        "diagnosisSummary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "diagnosisData": {
+          "type": "object",
+          "properties": {
+            "possibleProblems": { "type": "array" },
+            "likelyCauses": { "type": "array" },
+            "steps": { "type": "array" },
+            "tools": { "type": "array" },
+            "materials": { "type": "array" },
+            "safetyWarnings": { "type": "array" },
+            "whenToContactPro": { "type": "string", "maxLength": 1000 },
+            "replacementCostInr": { "type": "number" },
+            "repairVsReplaceSummary": { "type": "string", "maxLength": 1000 }
+          }
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "category",
+        "itemName",
+        "problemDescription",
+        "status",
+        "difficulty",
+        "estimatedTime",
+        "costMinInr",
+        "costMaxInr",
+        "diySuitable",
+        "diagnosisSummary",
+        "diagnosisData",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FavoriteProfessional": {
+      "title": "FavoriteProfessional",
+      "description": "Saved nearby repair shop or technician from Google Places.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placeId": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "rating": {
+          "type": "number"
+        },
+        "googleMapsUri": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "websiteUri": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "placeId", "name", "category", "address", "phone", "rating", "googleMapsUri", "websiteUri", "lat", "lng", "createdAt"]
+    },
+    "BookmarkedGuide": {
+      "title": "BookmarkedGuide",
+      "description": "User bookmarked step-by-step repair guide.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guideId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Medium", "Difficult"]
+        },
+        "estimatedTime": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "guideId", "title", "category", "difficulty", "estimatedTime", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile storing display name, email, city, and preferred repair categories."
+    },
+    "/users/{userId}/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/SavedRepair" },
+      "description": "User's saved AI diagnoses and repair progress tracker entries."
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/FavoriteProfessional" },
+      "description": "User's saved favorite repair professionals and shops."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkedGuide" },
+      "description": "User's bookmarked step-by-step repair guides."
+    }
+  }
+}
